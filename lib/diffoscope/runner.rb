@@ -6,6 +6,8 @@ require "tempfile"
 
 module Diffoscope
   class Runner
+    NAME = "diffoscope"
+
     attr_reader :path1, :path2, :options
 
     def initialize(path1, path2, options = {})
@@ -15,8 +17,6 @@ module Diffoscope
     end
 
     def run
-      check_diffoscope_installed!
-
       stdout, stderr, status = Open3.capture3(*build_command)
 
       if stdout.empty? && status.success?
@@ -32,20 +32,39 @@ module Diffoscope
     end
 
     def build_command
-      cmd = ["diffoscope", path1, path2, "--json", "-"]
+      cmd = [executable!, path1, path2, "--json", "-"]
       cmd += ["--new-file"] if options[:new_file]
       cmd += ["--max-diff-block-lines", options[:max_diff_block_lines].to_s] if options[:max_diff_block_lines]
       cmd
     end
 
-    def check_diffoscope_installed!
-      _, _, status = Open3.capture3("which", "diffoscope")
-      raise NotInstalledError, "diffoscope is not installed. See https://diffoscope.org for installation options." unless status.success?
+    def executable!
+      self.class.executable ||
+        raise(NotInstalledError, "diffoscope is not installed. See https://diffoscope.org for installation options.")
+    end
+
+    # This gem installs an executable with the same name, often earlier on
+    # PATH than the real one, so Ruby scripts and version manager shims for
+    # them are skipped.
+    def self.executable
+      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |dir|
+        next if dir.empty?
+        candidate = File.join(dir, NAME)
+        next unless File.file?(candidate) && File.executable?(candidate)
+        return candidate unless ruby_wrapper?(candidate)
+      end
+      nil
+    end
+
+    def self.ruby_wrapper?(path)
+      head = File.open(path, "rb") { |file| file.read(1024) }.to_s
+      head.match?(/\A#!.*ruby/) || (head.start_with?("#!") && head.match?(/(rbenv|asdf)"? exec/))
+    rescue SystemCallError
+      false
     end
 
     def self.installed?
-      _, _, status = Open3.capture3("which", "diffoscope")
-      status.success?
+      !executable.nil?
     end
   end
 end

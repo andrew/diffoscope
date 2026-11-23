@@ -8,12 +8,12 @@ class TestDiffoscope < Minitest::Test
   end
 
   def test_installed_returns_true_when_diffoscope_exists
-    Open3.stubs(:capture3).with("which", "diffoscope").returns(["", "", stub(success?: true)])
+    Diffoscope::Runner.stubs(:executable).returns("/usr/bin/diffoscope")
     assert Diffoscope.installed?
   end
 
   def test_installed_returns_false_when_diffoscope_missing
-    Open3.stubs(:capture3).with("which", "diffoscope").returns(["", "", stub(success?: false)])
+    Diffoscope::Runner.stubs(:executable).returns(nil)
     refute Diffoscope.installed?
   end
 end
