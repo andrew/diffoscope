@@ -88,4 +88,28 @@ class TestFormatter < Minitest::Test
 
     assert_includes output, "diff --git a/inner.txt b/inner.txt"
   end
+
+  def test_top_level_diff
+    result = Diffoscope::Result.new({
+      "source1" => "/tmp/x/a.txt",
+      "source2" => "/tmp/y/b.txt",
+      "unified_diff" => "@@ -1 +1 @@\n-two\n+three\n"
+    }, source1: "a.txt", source2: "b.txt")
+    output = Diffoscope::Formatter.new(result).to_unified_diff
+
+    assert_includes output, "diff --git a/a.txt b/b.txt"
+    assert_includes output, "-two\n+three"
+  end
+
+  def test_null_top_level_diff_with_details
+    result = Diffoscope::Result.new({
+      "source1" => "a.gz",
+      "source2" => "b.gz",
+      "unified_diff" => nil,
+      "details" => [{ "source1" => "a", "source2" => "b", "unified_diff" => "@@ -1 +1 @@\n-two\n+three\n" }]
+    })
+    output = Diffoscope::Formatter.new(result).to_unified_diff
+
+    assert output.start_with?("diff --git a/a b/b")
+  end
 end

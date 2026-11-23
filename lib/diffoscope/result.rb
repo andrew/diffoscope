@@ -13,7 +13,7 @@ module Diffoscope
     end
 
     def identical?
-      data.empty? || data["details"].nil?
+      data.empty? || (data["details"].nil? && data["unified_diff"].to_s.empty?)
     end
 
     def details

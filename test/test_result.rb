@@ -13,6 +13,11 @@ class TestResult < Minitest::Test
     assert result.identical?
   end
 
+  def test_not_identical_when_top_level_diff_present
+    result = Diffoscope::Result.new({ "source1" => "a", "source2" => "b", "unified_diff" => "@@ -1 +1 @@\n-a\n+b\n" })
+    refute result.identical?
+  end
+
   def test_not_identical_when_details_present
     result = Diffoscope::Result.new({ "details" => [{ "source1" => "a" }] })
     refute result.identical?

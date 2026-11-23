@@ -75,7 +75,8 @@ module Diffoscope
     end
 
     def download_to_temp(url)
-      path = File.join(temp_dir, download_filename(url))
+      # a directory per download, so two inputs with the same filename don't collide
+      path = File.join(Dir.mktmpdir("input", temp_dir), download_filename(url))
       target = url
       response = nil
       # one deadline for the whole download, redirects included

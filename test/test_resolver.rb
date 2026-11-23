@@ -195,6 +195,18 @@ class TestResolver < Minitest::Test
     assert_not_requested :get, /.*/
   end
 
+  def test_compare_keeps_downloads_with_the_same_filename_apart
+    stub_request(:get, "https://a.example/pkg.tgz").to_return(status: 200, body: "first")
+    stub_request(:get, "https://b.example/pkg.tgz").to_return(status: 200, body: "second")
+
+    contents = nil
+    runner = stub(run: Diffoscope::Result.new({}))
+    Diffoscope::Runner.expects(:new).with { |path1, path2, _| contents = [File.read(path1), File.read(path2)] }.returns(runner)
+
+    Diffoscope.compare("https://a.example/pkg.tgz", "https://b.example/pkg.tgz")
+    assert_equal %w[first second], contents
+  end
+
   def test_compare_refuses_local_files_when_disabled
     Diffoscope::Runner.expects(:new).never
     Dir.mktmpdir do |dir|

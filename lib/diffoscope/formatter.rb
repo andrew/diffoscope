@@ -9,7 +9,15 @@ module Diffoscope
     end
 
     def to_unified_diff
-      result.details.map { |detail| format_detail(detail) }.join("\n")
+      (top_level_diff + result.details.map { |detail| format_detail(detail) }).join("\n")
+    end
+
+    # Two plain files are reported as a diff on the root node, with no details.
+    def top_level_diff
+      lines = result.data["unified_diff"]
+      return [] if lines.nil? || lines.empty?
+
+      [build_diff_header({ "source1" => result.source1, "source2" => result.source2 }, lines)]
     end
 
     def format_detail(detail)
