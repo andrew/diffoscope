@@ -58,6 +58,14 @@ result.sha256_1          # => SHA256 of first file
 result.sha256_2          # => SHA256 of second file
 ```
 
+When the inputs come from users, pass `local_files: false` so only URLs and purls are accepted and local paths are refused:
+
+```ruby
+Diffoscope.compare(params[:a], params[:b], local_files: false)
+```
+
+Downloads only use http and https, follow at most 5 redirects, and refuse loopback, private, link-local and cloud metadata addresses on every hop. They are capped at 250 MB and 60 seconds each, which `max_download_size:` (in bytes) and `download_timeout:` (in seconds) change.
+
 ### CLI
 
 ```bash

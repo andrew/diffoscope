@@ -13,10 +13,15 @@ module Diffoscope
   class DownloadError < Error; end
   class ResolverError < Error; end
 
-  def self.compare(input1, input2, **options)
+  # Pass local_files: false when the inputs come from an untrusted source, so
+  # only URLs and purls are accepted and nothing is read from the local disk.
+  def self.compare(input1, input2, local_files: true, max_download_size: Resolver::MAX_DOWNLOAD_SIZE,
+                   download_timeout: Resolver::DOWNLOAD_TIMEOUT, **options)
     Dir.mktmpdir do |temp_dir|
-      resolver1 = Resolver.new(input1, temp_dir: temp_dir)
-      resolver2 = Resolver.new(input2, temp_dir: temp_dir)
+      resolver_options = { temp_dir: temp_dir, local_files: local_files, max_download_size: max_download_size,
+                           download_timeout: download_timeout }
+      resolver1 = Resolver.new(input1, **resolver_options)
+      resolver2 = Resolver.new(input2, **resolver_options)
 
       path1 = resolver1.resolve
       path2 = resolver2.resolve
